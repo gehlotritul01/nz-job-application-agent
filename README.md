@@ -1,2 +1,20 @@
-# nz-job-application-agent
-Filters, ranks and tracks NZ job ads and drafts cover letters for review
+# NZ job application agent
+
+Filters job ads against NZ student visa limits, ranks them by your skills,
+tracks them in a CSV file and drafts cover letters and emails for you to review.
+
+## Run
+
+    pip install -r requirements.txt
+    cp profile.example.json profile.json
+    cp jobs.example.json jobs.json
+    python agent.py jobs.json profile.json
+    python agent.py jobs.json profile.json --cv cv.txt --letters   # needs ANTHROPIC_API_KEY
+
+## What it does not do
+
+- It does not scrape or auto-apply on SEEK or LinkedIn. Check their terms; add ads to `jobs.json` yourself.
+- It does not send email. `gmail_drafts.create_draft` only saves drafts.
+- The rules in `filters.py` are simple text checks. Read each ad before applying.
+
+Never commit your CV, `profile.json`, `jobs.json`, `applications.csv`, letters or credentials.
