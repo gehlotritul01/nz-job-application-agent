@@ -20,6 +20,9 @@ class Profile:
     in_new_zealand: bool = False
     max_hours: int = 25
     study_start: str = ""  # ISO date, optional
+    cities: list = field(default_factory=list)  # where you can work on site; empty = any
+    years_experience: float = 0
+    daily_limit: int = 20  # ceiling, never a quota
     extra: dict = field(default_factory=dict)
 
 
@@ -30,6 +33,13 @@ def weekly_hours(text):
     """Highest weekly hours stated in the ad, or None if it states none."""
     found = [int(b or a) for a, b in HOURS.findall(text)]
     return max(found) if found else None
+
+
+EXPERIENCE = re.compile(r"(\d{1,2})\s*\+?\s*years?[\u2019']?\s*(?:of\s+)?(?:[\w-]+\s+){0,5}?experience", re.I)
+# "citizen or resident" wording that shuts out student visa holders
+CITIZENS_ONLY = re.compile(
+    r"(must be|only|consider applicants who are)\s+(an?\s+)?(nz |new zealand )?(citizens?|permanent residents?)"
+    r"|u\.?s\.? citizen|lawful u\.?s\.?")
 
 
 def check(job, profile, today=None):
@@ -54,8 +64,16 @@ def check(job, profile, today=None):
         reject.append("looks like self-employment")
     if not profile.in_new_zealand and re.search(r"must be (based|located|living) in new zealand|do not apply if you are not in new zealand", text):
         reject.append("applicants must already be in New Zealand")
-    if re.search(r"(must be|only) (an? )?(nz|new zealand) (citizen|resident)", text):
+    if CITIZENS_ONLY.search(text):
         reject.append("citizens or residents only")
+
+    years = [int(y) for y in EXPERIENCE.findall(text)]
+    if years and min(years) > profile.years_experience:
+        unsure.append(f"asks for {min(years)}+ years of experience")
+    if profile.cities and re.search(r"on[- ]?site|office[- ]based|hybrid", text):
+        place = f"{job.location} {text}".lower()
+        if job.location and not any(c.lower() in place for c in profile.cities):
+            unsure.append(f"on-site or hybrid in {job.location}")
 
     if reject:
         return "rejected", reject
